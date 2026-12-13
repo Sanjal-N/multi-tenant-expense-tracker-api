@@ -26,6 +26,11 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 public class SecurityConfig {
 
     private static final String[] PUBLIC_ENDPOINTS = {
+            "/",
+            "/index.html",
+            "/styles.css",
+            "/app.js",
+            "/favicon.ico",
             "/api/v1/auth/**",
             "/swagger-ui.html",
             "/swagger-ui/**",

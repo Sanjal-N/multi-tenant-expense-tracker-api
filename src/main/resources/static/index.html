@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expense &amp; Subscription Tracker</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <!-- Toast Container -->
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <!-- Authentication Screen -->
+    <main id="auth-view" class="auth-wrapper">
+        <section class="auth-card">
+            <div class="brand-header">
+                <div class="brand-logo" aria-hidden="true">$</div>
+                <div>
+                    <h1>Expense Tracker</h1>
+                    <p class="subtitle">Multi-tenant budgets &amp; subscription alerts</p>
+                </div>
+            </div>
+
+            <div class="auth-tabs" role="tablist">
+                <button id="tab-login" class="auth-tab active" role="tab" aria-selected="true">Sign In</button>
+                <button id="tab-register" class="auth-tab" role="tab" aria-selected="false">Create Account</button>
+            </div>
+
+            <div id="auth-error" class="alert alert-error hidden" role="alert"></div>
+
+            <!-- Login Form -->
+            <form id="login-form" class="stack">
+                <label class="field">
+                    <span>Email</span>
+                    <input type="email" id="login-email" required placeholder="you@example.com" autocomplete="email">
+                </label>
+                <label class="field">
+                    <span>Password</span>
+                    <input type="password" id="login-password" required placeholder="••••••••" autocomplete="current-password">
+                </label>
+                <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+            </form>
+
+            <!-- Register Form -->
+            <form id="register-form" class="stack hidden">
+                <label class="field">
+                    <span>Full Name</span>
+                    <input type="text" id="register-name" required maxlength="120" placeholder="Jane Doe" autocomplete="name">
+                </label>
+                <label class="field">
+                    <span>Email</span>
+                    <input type="email" id="register-email" required maxlength="255" placeholder="jane@example.com" autocomplete="email">
+                </label>
+                <label class="field">
+                    <span>Password (min 8 characters)</span>
+                    <input type="password" id="register-password" required minlength="8" maxlength="100" placeholder="Str0ngPassw0rd!" autocomplete="new-password">
+                </label>
+                <button type="submit" class="btn btn-primary btn-block">Create Account</button>
+            </form>
+
+            <footer class="auth-footer">
+                <a href="/swagger-ui.html" target="_blank" rel="noopener">OpenAPI / Swagger UI &rarr;</a>
+            </footer>
+        </section>
+    </main>
+
+    <!-- Main Application Screen -->
+    <div id="app-view" class="app-shell hidden">
+        <header class="topbar">
+            <div class="topbar-inner">
+                <div class="brand-inline">
+                    <div class="brand-logo small" aria-hidden="true">$</div>
+                    <span class="brand-title">Expense Tracker</span>
+                </div>
+
+                <nav class="nav-tabs" aria-label="Primary">
+                    <button class="nav-tab active" data-section="budgets">Budgets</button>
+                    <button class="nav-tab" data-section="expenses">Expenses</button>
+                    <button class="nav-tab" data-section="subscriptions">Subscriptions</button>
+                    <button class="nav-tab" data-section="categories">Categories</button>
+                    <button class="nav-tab" data-section="notifications">
+                        Alerts <span id="unread-badge" class="badge hidden">0</span>
+                    </button>
+                </nav>
+
+                <div class="user-actions">
+                    <span id="user-display" class="user-chip"></span>
+                    <a href="/swagger-ui.html" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">API Docs</a>
+                    <button id="logout-btn" class="btn btn-outline btn-sm">Logout</button>
+                </div>
+            </div>
+        </header>
+
+        <main class="container">
+            <!-- Budgets & Monthly Summary Section -->
+            <section id="section-budgets" class="page-section">
+                <div class="section-header">
+                    <div>
+                        <h2>Monthly Budget Overview</h2>
+                        <p class="muted">Track spending limits per category for the selected month.</p>
+                    </div>
+                    <div class="header-controls">
+                        <label class="inline-field">
+                            <span>Month</span>
+                            <input type="month" id="budget-month-picker">
+                        </label>
+                    </div>
+                </div>
+
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <span class="kpi-label">Total Budget</span>
+                        <strong id="kpi-total-budget" class="kpi-value">$0.00</strong>
+                    </div>
+                    <div class="kpi-card">
+                        <span class="kpi-label">Total Spent</span>
+                        <strong id="kpi-total-spent" class="kpi-value">$0.00</strong>
+                    </div>
+                    <div class="kpi-card">
+                        <span class="kpi-label">Remaining</span>
+                        <strong id="kpi-total-remaining" class="kpi-value">$0.00</strong>
+                    </div>
+                    <div class="kpi-card">
+                        <span class="kpi-label">Budget Used</span>
+                        <strong id="kpi-percentage" class="kpi-value">0.00%</strong>
+                    </div>
+                </div>
+
+                <div class="split-grid">
+                    <div class="card">
+                        <h3>Category Breakdown</h3>
+                        <div id="budget-bars" class="budget-list"></div>
+                    </div>
+
+                    <div class="card">
+                        <h3>Set Monthly Budget</h3>
+                        <form id="budget-form" class="stack">
+                            <label class="field">
+                                <span>Category</span>
+                                <select id="budget-category" required></select>
+                            </label>
+                            <label class="field">
+                                <span>Month</span>
+                                <input type="month" id="budget-month" required>
+                            </label>
+                            <label class="field">
+                                <span>Limit Amount ($)</span>
+                                <input type="number" id="budget-limit" step="0.01" min="0.01" required placeholder="500.00">
+                            </label>
+                            <button type="submit" class="btn btn-primary">Save Budget</button>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Expenses Section -->
+            <section id="section-expenses" class="page-section hidden">
+                <div class="section-header">
+                    <div>
+                        <h2>Expenses</h2>
+                        <p class="muted">Record expenses and filter by date range or category.</p>
+                    </div>
+                </div>
+
+                <div class="split-grid">
+                    <div class="card">
+                        <div class="filter-bar">
+                            <label class="field compact">
+                                <span>From</span>
+                                <input type="date" id="filter-from">
+                            </label>
+                            <label class="field compact">
+                                <span>To</span>
+                                <input type="date" id="filter-to">
+                            </label>
+                            <label class="field compact">
+                                <span>Category</span>
+                                <select id="filter-category">
+                                    <option value="">All Categories</option>
+                                </select>
+                            </label>
+                            <div class="filter-actions">
+                                <button id="apply-expense-filters" class="btn btn-primary btn-sm">Filter</button>
+                                <button id="clear-expense-filters" class="btn btn-ghost btn-sm">Reset</button>
+                            </div>
+                        </div>
+
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Category</th>
+                                        <th>Description</th>
+                                        <th class="num">Amount</th>
+                                        <th class="actions-col">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="expenses-tbody"></tbody>
+                            </table>
+                        </div>
+
+                        <div class="pagination">
+                            <span id="expenses-page-info" class="muted"></span>
+                            <div class="pagination-btns">
+                                <button id="expenses-prev" class="btn btn-outline btn-sm">Previous</button>
+                                <button id="expenses-next" class="btn btn-outline btn-sm">Next</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h3 id="expense-form-title">Add Expense</h3>
+                        <form id="expense-form" class="stack">
+                            <input type="hidden" id="expense-id">
+                            <label class="field">
+                                <span>Category</span>
+                                <select id="expense-category" required></select>
+                            </label>
+                            <label class="field">
+                                <span>Amount ($)</span>
+                                <input type="number" id="expense-amount" step="0.01" min="0.01" required placeholder="24.50">
+                            </label>
+                            <label class="field">
+                                <span>Date</span>
+                                <input type="date" id="expense-date" required>
+                            </label>
+                            <label class="field">
+                                <span>Description</span>
+                                <input type="text" id="expense-description" maxlength="255" placeholder="Lunch, AWS bill, groceries...">
+                            </label>
+                            <div class="btn-row">
+                                <button type="submit" class="btn btn-primary">Save Expense</button>
+                                <button type="button" id="expense-cancel-edit" class="btn btn-ghost hidden">Cancel</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Subscriptions Section -->
+            <section id="section-subscriptions" class="page-section hidden">
+                <div class="section-header">
+                    <div>
+                        <h2>Recurring Subscriptions</h2>
+                        <p class="muted">Active subscriptions due within 3 days automatically generate renewal alerts.</p>
+                    </div>
+                    <div class="header-controls">
+                        <select id="subscription-active-filter" class="select-sm">
+                            <option value="">All</option>
+                            <option value="true">Active Only</option>
+                            <option value="false">Paused Only</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="split-grid">
+                    <div class="card">
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Service</th>
+                                        <th>Cycle</th>
+                                        <th>Next Billing</th>
+                                        <th>Status</th>
+                                        <th class="num">Amount</th>
+                                        <th class="actions-col">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="subscriptions-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h3 id="subscription-form-title">Add Subscription</h3>
+                        <form id="subscription-form" class="stack">
+                            <input type="hidden" id="subscription-id">
+                            <label class="field">
+                                <span>Service Name</span>
+                                <input type="text" id="subscription-name" required maxlength="120" placeholder="Netflix, GitHub Copilot...">
+                            </label>
+                            <label class="field">
+                                <span>Amount ($)</span>
+                                <input type="number" id="subscription-amount" step="0.01" min="0.01" required placeholder="15.49">
+                            </label>
+                            <label class="field">
+                                <span>Billing Cycle</span>
+                                <select id="subscription-cycle" required>
+                                    <option value="MONTHLY">MONTHLY</option>
+                                    <option value="YEARLY">YEARLY</option>
+                                </select>
+                            </label>
+                            <label class="field">
+                                <span>Next Billing Date</span>
+                                <input type="date" id="subscription-date" required>
+                            </label>
+                            <label class="checkbox-field">
+                                <input type="checkbox" id="subscription-active" checked>
+                                <span>Active (include in renewal alerts)</span>
+                            </label>
+                            <div class="btn-row">
+                                <button type="submit" class="btn btn-primary">Save Subscription</button>
+                                <button type="button" id="subscription-cancel-edit" class="btn btn-ghost hidden">Cancel</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Categories Section -->
+            <section id="section-categories" class="page-section hidden">
+                <div class="section-header">
+                    <div>
+                        <h2>Expense Categories</h2>
+                        <p class="muted">8 default categories are seeded at signup; create custom ones below.</p>
+                    </div>
+                </div>
+
+                <div class="split-grid">
+                    <div class="card">
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Description</th>
+                                        <th>Type</th>
+                                        <th class="actions-col">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="categories-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h3 id="category-form-title">New Category</h3>
+                        <form id="category-form" class="stack">
+                            <input type="hidden" id="category-id">
+                            <label class="field">
+                                <span>Name</span>
+                                <input type="text" id="category-name" required maxlength="80" placeholder="Travel">
+                            </label>
+                            <label class="field">
+                                <span>Description</span>
+                                <input type="text" id="category-description" maxlength="255" placeholder="Flights, hotels and transit">
+                            </label>
+                            <div class="btn-row">
+                                <button type="submit" class="btn btn-primary">Save Category</button>
+                                <button type="button" id="category-cancel-edit" class="btn btn-ghost hidden">Cancel</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Notifications Section -->
+            <section id="section-notifications" class="page-section hidden">
+                <div class="section-header">
+                    <div>
+                        <h2>Renewal Alerts</h2>
+                        <p class="muted">Upcoming subscription renewals generated by the daily scheduler.</p>
+                    </div>
+                    <div class="header-controls">
+                        <label class="checkbox-field">
+                            <input type="checkbox" id="notifications-unread-only">
+                            <span>Unread only</span>
+                        </label>
+                        <button id="mark-all-read-btn" class="btn btn-outline btn-sm">Mark all read</button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div id="notifications-list" class="notification-list"></div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="/app.js"></script>
+</body>
+</html>

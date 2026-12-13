@@ -21,6 +21,7 @@ A production-ready, multi-tenant REST API for tracking personal or team expenses
 - **Recurring Subscriptions & Daily Renewal Alerts:** Track `MONTHLY` and `YEARLY` subscriptions. A `@Scheduled` daily job automatically rolls forward overdue billing dates and creates idempotent renewal alerts in `notifications` for active subscriptions due within the next 3 days.
 - **Standardized Error Handling:** `@RestControllerAdvice` global exception handler returning consistent JSON payloads for HTTP `400`, `401`, `403`, `404`, `405`, `409`, and `500`.
 - **Interactive API Docs & Observability:** SpringDoc OpenAPI / Swagger UI at `/swagger-ui.html` and Spring Boot Actuator health probes at `/actuator/health`.
+- **Built-in Web UI (HTML5 / CSS3 / Vanilla JS):** Responsive single-page dashboard served at `/` (`src/main/resources/static/`) for sign-up/login, budget progress bars, expense filtering, subscription management, categories, and renewal alerts.
 
 ---
 
@@ -76,7 +77,9 @@ cp .env.example .env
 docker-compose up --build
 ```
 
-The API starts on **`http://localhost:8080`** once PostgreSQL passes its health check and Flyway applies `V1__init_schema.sql`.
+The API and Web UI start on **`http://localhost:8080`** once PostgreSQL passes its health check and Flyway applies `V1__init_schema.sql`.
+
+- **Web UI:** Open **[http://localhost:8080/](http://localhost:8080/)** to register, log in, and manage budgets, expenses, subscriptions, categories, and renewal alerts.
 
 ### 3. Access Swagger UI
 

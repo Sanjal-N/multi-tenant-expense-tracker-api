@@ -147,4 +147,11 @@ class AuthIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.info.title").value("Multi-Tenant Expense & Subscription Tracker API"));
     }
+
+    @Test
+    void frontendStaticAssetsArePublic() throws Exception {
+        mockMvc.perform(get("/index.html")).andExpect(status().isOk());
+        mockMvc.perform(get("/styles.css")).andExpect(status().isOk());
+        mockMvc.perform(get("/app.js")).andExpect(status().isOk());
+    }
 }
