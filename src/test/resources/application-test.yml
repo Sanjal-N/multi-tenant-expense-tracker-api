@@ -1,0 +1,24 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:expense_tracker_test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+  flyway:
+    enabled: false
+
+app:
+  jwt:
+    secret: dGVzdC1vbmx5LXNlY3JldC1rZXktdGhhdC1pcy1hdC1sZWFzdC0yNTYtYml0cy1sb25n
+    expiration-ms: 3600000
+    issuer: expense-tracker-api-test
+  scheduler:
+    # The scheduler bean is disabled in tests; the alert service is invoked directly.
+    enabled: false
+
+logging:
+  level:
+    com.expensetracker: DEBUG
