@@ -13,11 +13,24 @@ public record ExpenseResponse(
         LocalDate expenseDate,
         Long categoryId,
         String categoryName,
+        boolean hasReceipt,
+        String receiptFilename,
+        String receiptContentType,
         Instant createdAt,
         Instant updatedAt
 ) {
     public static ExpenseResponse from(Expense e) {
-        return new ExpenseResponse(e.getId(), e.getAmount(), e.getDescription(), e.getExpenseDate(),
-                e.getCategory().getId(), e.getCategory().getName(), e.getCreatedAt(), e.getUpdatedAt());
+        return new ExpenseResponse(
+                e.getId(),
+                e.getAmount(),
+                e.getDescription(),
+                e.getExpenseDate(),
+                e.getCategory().getId(),
+                e.getCategory().getName(),
+                e.getReceiptKey() != null,
+                e.getReceiptFilename(),
+                e.getReceiptContentType(),
+                e.getCreatedAt(),
+                e.getUpdatedAt());
     }
 }

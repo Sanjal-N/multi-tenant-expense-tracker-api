@@ -39,6 +39,15 @@ public class Expense {
     @Column(name = "expense_date", nullable = false)
     private LocalDate expenseDate;
 
+    @Column(name = "receipt_key", length = 500)
+    private String receiptKey;
+
+    @Column(name = "receipt_filename", length = 255)
+    private String receiptFilename;
+
+    @Column(name = "receipt_content_type", length = 100)
+    private String receiptContentType;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;

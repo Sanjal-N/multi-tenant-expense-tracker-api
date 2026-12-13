@@ -55,7 +55,7 @@
 
     async function api(path, options = {}) {
         const headers = { ...(options.headers || {}) };
-        if (options.body && !headers["Content-Type"]) {
+        if (options.body && !(options.body instanceof FormData) && !headers["Content-Type"]) {
             headers["Content-Type"] = "application/json";
         }
         if (state.token) {
@@ -220,13 +220,19 @@
 
         const tbody = $("expenses-tbody");
         if (!data.content.length) {
-            tbody.innerHTML = `<tr><td colspan="5" class="empty-state">No expenses match your filters.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="6" class="empty-state">No expenses match your filters.</td></tr>`;
         } else {
             tbody.innerHTML = data.content.map((e) => `
                 <tr>
                     <td>${escapeHtml(e.expenseDate)}</td>
                     <td><span class="pill pill-gray">${escapeHtml(e.categoryName)}</span></td>
                     <td>${escapeHtml(e.description || "—")}</td>
+                    <td>
+                        ${e.hasReceipt
+                            ? `<button class="btn btn-ghost btn-sm" data-dl-receipt="${e.id}" data-filename="${escapeHtml(e.receiptFilename || "receipt")}">Download</button>
+                               <button class="btn btn-danger-text" data-del-receipt="${e.id}">&times;</button>`
+                            : `<button class="btn btn-outline btn-sm" data-up-receipt="${e.id}">Upload</button>`}
+                    </td>
                     <td class="num"><strong>${money(e.amount)}</strong></td>
                     <td class="actions-col">
                         <button class="btn btn-ghost btn-sm" data-edit-exp='${escapeHtml(JSON.stringify(e))}'>Edit</button>
@@ -468,8 +474,56 @@
             }
         });
 
+        let pendingReceiptExpenseId = null;
+        $("receipt-file-input").addEventListener("change", async (e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (!file || !pendingReceiptExpenseId) return;
+            const form = new FormData();
+            form.append("file", file);
+            try {
+                await api(`/api/v1/expenses/${pendingReceiptExpenseId}/receipt`, {
+                    method: "POST",
+                    body: form
+                });
+                toast("Receipt uploaded to S3");
+                await loadExpenses(state.expensePage);
+            } catch (err) {
+                toast(err.message, true);
+            } finally {
+                pendingReceiptExpenseId = null;
+            }
+        });
+
         $("expenses-tbody").addEventListener("click", async (e) => {
-            if (e.target.dataset.editExp) {
+            if (e.target.dataset.upReceipt) {
+                pendingReceiptExpenseId = e.target.dataset.upReceipt;
+                $("receipt-file-input").click();
+            } else if (e.target.dataset.dlReceipt) {
+                try {
+                    const res = await fetch(`/api/v1/expenses/${e.target.dataset.dlReceipt}/receipt`, {
+                        headers: { Authorization: `Bearer ${state.token}` }
+                    });
+                    if (!res.ok) throw new Error("Failed to download receipt");
+                    const blob = await res.blob();
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = e.target.dataset.filename || "receipt";
+                    a.click();
+                    URL.revokeObjectURL(url);
+                } catch (err) {
+                    toast(err.message, true);
+                }
+            } else if (e.target.dataset.delReceipt) {
+                try {
+                    await api(`/api/v1/expenses/${e.target.dataset.delReceipt}/receipt`, { method: "DELETE" });
+                    toast("Receipt removed");
+                    await loadExpenses(state.expensePage);
+                } catch (err) {
+                    toast(err.message, true);
+                }
+            } else if (e.target.dataset.editExp) {
                 const exp = JSON.parse(e.target.dataset.editExp);
                 $("expense-id").value = exp.id;
                 $("expense-form-title").textContent = "Edit Expense";

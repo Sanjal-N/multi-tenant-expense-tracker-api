@@ -21,7 +21,8 @@ A production-ready, multi-tenant REST API for tracking personal or team expenses
 - **Recurring Subscriptions & Daily Renewal Alerts:** Track `MONTHLY` and `YEARLY` subscriptions. A `@Scheduled` daily job automatically rolls forward overdue billing dates and creates idempotent renewal alerts in `notifications` for active subscriptions due within the next 3 days.
 - **Standardized Error Handling:** `@RestControllerAdvice` global exception handler returning consistent JSON payloads for HTTP `400`, `401`, `403`, `404`, `405`, `409`, and `500`.
 - **Interactive API Docs & Observability:** SpringDoc OpenAPI / Swagger UI at `/swagger-ui.html` and Spring Boot Actuator health probes at `/actuator/health`.
-- **Built-in Web UI (HTML5 / CSS3 / Vanilla JS):** Responsive single-page dashboard served at `/` (`src/main/resources/static/`) for sign-up/login, budget progress bars, expense filtering, subscription management, categories, and renewal alerts.
+- **Built-in Web UI (HTML5 / CSS3 / Vanilla JS):** Responsive single-page dashboard served at `/` (`src/main/resources/static/`) for sign-up/login, budget progress bars, expense filtering, S3 receipt uploads, subscription management, categories, and renewal alerts.
+- **Amazon S3 Receipt Storage (AWS SDK v2):** Attach, download, and delete expense receipts (JPEG, PNG, WebP, PDF up to 5 MB) stored under tenant-scoped S3 keys (`users/{userId}/expenses/{expenseId}/...`), with LocalStack S3 included in `docker-compose.yml` for local development.
 
 ---
 
@@ -131,7 +132,10 @@ All endpoints except `/api/v1/auth/**`, `/swagger-ui/**`, `/v3/api-docs/**`, and
 | **Expenses** | `GET` | `/api/v1/expenses/{id}` | Get a single expense |
 | **Expenses** | `POST` | `/api/v1/expenses` | Create an expense |
 | **Expenses** | `PUT` | `/api/v1/expenses/{id}` | Update an expense |
-| **Expenses** | `DELETE` | `/api/v1/expenses/{id}` | Delete an expense |
+| **Expenses** | `DELETE` | `/api/v1/expenses/{id}` | Delete an expense (and its S3 receipt if present) |
+| **Expenses (S3)** | `POST` | `/api/v1/expenses/{id}/receipt` | Upload or replace an expense receipt in Amazon S3 |
+| **Expenses (S3)** | `GET` | `/api/v1/expenses/{id}/receipt` | Download an expense receipt from Amazon S3 |
+| **Expenses (S3)** | `DELETE` | `/api/v1/expenses/{id}/receipt` | Delete an expense receipt from Amazon S3 |
 | **Budgets** | `GET` | `/api/v1/budgets` | List budgets (optional `?month=yyyy-MM`) |
 | **Budgets** | `GET` | `/api/v1/budgets/summary` | Monthly summary: total spent, remaining & `%` used (`?month=yyyy-MM`) |
 | **Budgets** | `GET` | `/api/v1/budgets/{id}` | Get a single budget |
@@ -168,6 +172,12 @@ See [`.env.example`](.env.example) for all supported variables:
 | `RENEWAL_CRON` | `0 0 8 * * *` | Spring cron expression for daily renewal checks |
 | `ALERT_DAYS_AHEAD` | `3` | Days ahead of `nextBillingDate` to emit renewal alerts |
 | `APP_TIMEZONE` | `UTC` | Timezone used by the application clock and scheduler |
+| `AWS_S3_ENABLED` | `false` (`true` in Compose) | Enable Amazon S3 receipt storage (`software.amazon.awssdk:s3`) |
+| `AWS_S3_BUCKET` | `expense-tracker-receipts` | Target S3 bucket name |
+| `AWS_REGION` | `us-east-1` | AWS region for S3 |
+| `AWS_S3_ENDPOINT` | *(empty)* | Optional custom endpoint (e.g., `http://localstack:4566` for LocalStack) |
+| `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | *(empty)* | Static credentials (optional when using AWS IAM roles) |
+| `AWS_S3_PATH_STYLE` | `false` (`true` in Compose) | Enable path-style S3 addressing for LocalStack |
 
 ---
 

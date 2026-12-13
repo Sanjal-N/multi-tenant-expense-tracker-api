@@ -4,6 +4,7 @@ import com.expensetracker.dto.common.PageResponse;
 import com.expensetracker.dto.expense.ExpenseRequest;
 import com.expensetracker.dto.expense.ExpenseResponse;
 import com.expensetracker.service.ExpenseService;
+import com.expensetracker.service.ReceiptStorageService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -14,9 +15,13 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
 
@@ -65,5 +70,32 @@ public class ExpenseController {
     @Operation(summary = "Delete an expense")
     public void delete(@PathVariable Long id) {
         expenseService.delete(id);
+    }
+
+    @PostMapping(value = "/{id}/receipt", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Upload or replace an expense receipt in Amazon S3 (JPEG, PNG, WebP, or PDF up to 5 MB)")
+    public ExpenseResponse uploadReceipt(@PathVariable Long id, @RequestParam("file") MultipartFile file) {
+        return expenseService.uploadReceipt(id, file);
+    }
+
+    @GetMapping("/{id}/receipt")
+    @Operation(summary = "Download an expense receipt from Amazon S3")
+    public ResponseEntity<byte[]> downloadReceipt(@PathVariable Long id) {
+        ReceiptStorageService.ReceiptDownload download = expenseService.downloadReceipt(id);
+        MediaType mediaType = download.contentType() != null
+                ? MediaType.parseMediaType(download.contentType())
+                : MediaType.APPLICATION_OCTET_STREAM;
+        return ResponseEntity.ok()
+                .contentType(mediaType)
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename(download.filename()).build().toString())
+                .body(download.content());
+    }
+
+    @DeleteMapping("/{id}/receipt")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Delete an expense receipt from Amazon S3")
+    public void deleteReceipt(@PathVariable Long id) {
+        expenseService.deleteReceipt(id);
     }
 }

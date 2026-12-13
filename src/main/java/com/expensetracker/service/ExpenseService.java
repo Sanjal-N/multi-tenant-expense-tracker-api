@@ -10,10 +10,12 @@ import com.expensetracker.repository.ExpenseRepository;
 import com.expensetracker.repository.UserRepository;
 import com.expensetracker.security.CurrentUserProvider;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
 
@@ -27,6 +29,7 @@ public class ExpenseService {
     private final UserRepository userRepository;
     private final CategoryService categoryService;
     private final CurrentUserProvider currentUserProvider;
+    private final ObjectProvider<ReceiptStorageService> receiptStorageProvider;
 
     @Transactional(readOnly = true)
     public PageResponse<ExpenseResponse> search(LocalDate from, LocalDate to, Long categoryId, Pageable pageable) {
@@ -72,7 +75,63 @@ public class ExpenseService {
 
     @Transactional
     public void delete(Long id) {
-        expenseRepository.delete(getOwnedExpense(id, currentUserProvider.getCurrentUserId()));
+        Expense expense = getOwnedExpense(id, currentUserProvider.getCurrentUserId());
+        if (expense.getReceiptKey() != null) {
+            ReceiptStorageService storage = receiptStorageProvider.getIfAvailable();
+            if (storage != null) {
+                storage.delete(expense.getReceiptKey());
+            }
+        }
+        expenseRepository.delete(expense);
+    }
+
+    @Transactional
+    public ExpenseResponse uploadReceipt(Long id, MultipartFile file) {
+        Long userId = currentUserProvider.getCurrentUserId();
+        Expense expense = getOwnedExpense(id, userId);
+        ReceiptStorageService storage = requireReceiptStorage();
+
+        if (expense.getReceiptKey() != null) {
+            storage.delete(expense.getReceiptKey());
+        }
+        ReceiptStorageService.StoredReceipt stored = storage.upload(userId, id, file);
+        expense.setReceiptKey(stored.key());
+        expense.setReceiptFilename(stored.filename());
+        expense.setReceiptContentType(stored.contentType());
+        return ExpenseResponse.from(expenseRepository.saveAndFlush(expense));
+    }
+
+    @Transactional(readOnly = true)
+    public ReceiptStorageService.ReceiptDownload downloadReceipt(Long id) {
+        Expense expense = getOwnedExpense(id, currentUserProvider.getCurrentUserId());
+        if (expense.getReceiptKey() == null) {
+            throw ResourceNotFoundException.of("Receipt for expense", id);
+        }
+        return requireReceiptStorage().download(
+                expense.getReceiptKey(),
+                expense.getReceiptFilename(),
+                expense.getReceiptContentType());
+    }
+
+    @Transactional
+    public void deleteReceipt(Long id) {
+        Expense expense = getOwnedExpense(id, currentUserProvider.getCurrentUserId());
+        if (expense.getReceiptKey() == null) {
+            throw ResourceNotFoundException.of("Receipt for expense", id);
+        }
+        requireReceiptStorage().delete(expense.getReceiptKey());
+        expense.setReceiptKey(null);
+        expense.setReceiptFilename(null);
+        expense.setReceiptContentType(null);
+        expenseRepository.saveAndFlush(expense);
+    }
+
+    private ReceiptStorageService requireReceiptStorage() {
+        ReceiptStorageService storage = receiptStorageProvider.getIfAvailable();
+        if (storage == null) {
+            throw new BadRequestException("S3 receipt storage is disabled (configure AWS_S3_ENABLED=true)");
+        }
+        return storage;
     }
 
     private Expense getOwnedExpense(Long id, Long userId) {

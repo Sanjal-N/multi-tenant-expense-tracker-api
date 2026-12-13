@@ -27,6 +27,10 @@ spring:
     default-property-inclusion: non_null
     serialization:
       write-dates-as-timestamps: false
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
 
 app:
   jwt:
@@ -39,6 +43,15 @@ app:
     renewal-cron: ${RENEWAL_CRON:0 0 8 * * *}
     alert-days-ahead: ${ALERT_DAYS_AHEAD:3}
     zone: ${APP_TIMEZONE:UTC}
+  aws:
+    s3:
+      enabled: ${AWS_S3_ENABLED:false}
+      bucket: ${AWS_S3_BUCKET:expense-tracker-receipts}
+      region: ${AWS_REGION:us-east-1}
+      endpoint: ${AWS_S3_ENDPOINT:}
+      access-key: ${AWS_ACCESS_KEY_ID:}
+      secret-key: ${AWS_SECRET_ACCESS_KEY:}
+      path-style-access: ${AWS_S3_PATH_STYLE:false}
 
 management:
   endpoints:
